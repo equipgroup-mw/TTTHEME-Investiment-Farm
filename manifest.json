@@ -4,7 +4,7 @@
   "description": "Farm data collection and management tools",
   "start_url": "/TTTHEME-Investiment-Farm/",
   "display": "standalone",
-  "background_color": "#100525",
+  "background_color": "#FFFFFF",
   "theme_color": "#F89503",
   "orientation": "portrait-primary",
   "icons": [

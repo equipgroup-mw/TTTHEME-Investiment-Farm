@@ -3,43 +3,43 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-<title>Elim Farms — Operations Dashboard</title>
+<title>Green Valley Farm — Operations Dashboard</title>
 
 <link rel="manifest" href="manifest.json"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<meta name="apple-mobile-web-app-title" content="Elim Farms"/>
-<meta name="theme-color" content="#a8935a"/>
+<meta name="apple-mobile-web-app-title" content="Green Valley Farm"/>
+<meta name="theme-color" content="#092522"/>
 <meta name="format-detection" content="telephone=no"/>
-<meta name="msapplication-TileColor" content="#0d2136"/>
+<meta name="msapplication-TileColor" content="#092522"/>
 <meta name="msapplication-TileImage" content="browser.png"/>
 <link rel="apple-touch-icon" href="browser.png"/>
 <link rel="icon" type="image/png" href="browser.png"/>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Libre+Franklin:wght@300;400;500;600&display=swap" rel="stylesheet">
 
 <style>
+/* Design tokens (aligned with map.html / Green Valley Farm):
+   ivy dark surfaces, pine headings, mango accent, warm ivory neutrals.
+   Legacy variable names (navy, sand, …) are kept so the rest of the
+   dashboard CSS still works. */
 :root {
-  --navy:    #0d2136;
-  --gold:    #a8935a;
-  --cream:   #f4f2ef;
-  --sand:    #d8d0c6;
-  --olive:   #81845a;
-  --forest:  #2f3527;
-  --navy-lt: #152d47;
-  --navy-2:  #1a3352;
-  --gold-lt: #c4ac74;
-  --gold-dim:#7a6b41;
-  --blue-grey: #8a949e;
-  --light-grey: #d3d6d9;
-  --beige: #d8d0c6;
-  --soft-gold: #d6cab0;
-  --light-beige: #e6e1da;
-  --turquoise: #002937;
-  --turquoise-lt: #004551;
-  --plum: #512137;
-  --plum-lt: #7e2138;
+  --primary:    #19073a;   /* ivy — dark surfaces (was navy) */
+  --primary-mid:#00411E;
+  --navy:    #002E15;   /* pine — headings + dark text */
+  --navy-lt: #006232;
+  --navy-lt2: #0d5030;
+  --navy-2:  #00411E;
+  --gold:    #a8935a;   /* mango — accent */
+  --gold-lt: #F2BD4D;
+  --gold-dim:#7B4E00;   /* mango for TEXT on light backgrounds */
+  --cream:   #FAF6E7;   /* page background (warm ivory) */
+  --sand:    #E5DEC8;   /* lines */
+  --olive:   #0b7932;   /* muted text */
+  --forest:  #1B3E28;   /* body text */
+  --brand:   #092522;   /* focus rings + highlights (ivy) */
+  --logo-green:#01741B; /* the logo's green — small accents only */
   --sat: env(safe-area-inset-top,    0px);
   --sab: env(safe-area-inset-bottom, 0px);
 }
@@ -47,31 +47,46 @@
 html, body { height: 100%; overscroll-behavior: none; }
 body {
   background: var(--cream); color: var(--navy);
-  font-family: 'DM Sans', sans-serif; min-height: 100vh;
+  font-family: 'Libre Franklin', sans-serif; min-height: 100vh;
   padding-top: var(--sat); padding-bottom: var(--sab);
 }
 
-/* ── LOADING ──────────────────────────────────── */
+/* ── LOADING (aligned with map.html) ────────────── */
 #loading-screen {
-  position: fixed; inset: 0; background: var(--navy);
+  /* Loading-screen scale factor: phones are already perfectly sized (--ls: 1);
+     tablets/iPads scale up 1.5×, computers 2× (fine pointer = mouse/trackpad). */
+  --ls: 1;
+  position: fixed; inset: 0; background: var(--primary);
   display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 20px;
+  align-items: center; justify-content: center;
+  gap: calc(20px * var(--ls));
   z-index: 9999; transition: opacity .5s ease, visibility .5s ease;
+}
+/* Tablets / iPads: 1.5× */
+@media (min-width: 768px) {
+  #loading-screen { --ls: 1.5; }
+}
+/* Computers (mouse/trackpad, not touch): 2× — wins over the tablet rule */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  #loading-screen { --ls: 2; }
 }
 #loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 .loading-logo {
-  width: 64px; height: 64px; background: var(--gold); border-radius: 16px;
-  display: flex; align-items: center; justify-content: center; font-size: 34px;
+  width: calc(96px * var(--ls)); height: calc(96px * var(--ls));
+  background: #fff; border-radius: calc(24px * var(--ls));
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(10px * var(--ls));
   animation: pulse 1.8s ease-in-out infinite;
 }
+.loading-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 @keyframes pulse {
-  0%,100% { transform: scale(1);     box-shadow: 0 0 0 0    rgba(168,147,90,.4); }
-  50%      { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(168,147,90,0);  }
+  0%,100% { transform: scale(1);     box-shadow: 0 0 0 0                          rgba(242,189,77,.4); }
+  50%      { transform: scale(1.06); box-shadow: 0 0 0 calc(14px * var(--ls))     rgba(222,180,83,0);  }
 }
-.loading-title { font-family:'Playfair Display',serif; font-size:22px; font-weight:700; color:#fff; letter-spacing:.02em; }
-.loading-sub   { font-size:12px; color:var(--sand); letter-spacing:.12em; text-transform:uppercase; }
-.loading-bar-wrap { width:180px; height:3px; background:rgba(255,255,255,.1); border-radius:2px; overflow:hidden; }
-.loading-bar { height:100%; background:var(--gold); border-radius:2px; animation:loadBar 2s ease-in-out infinite; }
+.loading-title { font-family:'Libre Baskerville',serif; font-size:calc(22px * var(--ls)); font-weight:700; color:#fff; letter-spacing:.02em; }
+.loading-sub   { font-size:calc(12px * var(--ls)); color:var(--sand); letter-spacing:.12em; text-transform:uppercase; }
+.loading-bar-wrap { width:calc(180px * var(--ls)); height:calc(3px * var(--ls)); background:rgba(255,255,255,.1); border-radius:calc(2px * var(--ls)); overflow:hidden; }
+.loading-bar { height:100%; background:var(--gold); border-radius:calc(2px * var(--ls)); animation:loadBar 2s ease-in-out infinite; }
 @keyframes loadBar {
   0%   { width:0%;  margin-left:0;    }
   50%  { width:70%; margin-left:0;    }
@@ -86,39 +101,44 @@ header {
   position: sticky; top: 0; z-index: 100; min-height: 60px;
 }
 .logo-group { display:flex; align-items:center; gap:12px; }
-.logo-icon {
-  width:36px; height:36px; background:var(--gold); border-radius:8px;
-  display:flex; align-items:center; justify-content:center; font-size:19px; flex-shrink:0;
+.logo-mark {
+  height: 57px;          /* width follows automatically (~65px) */
+  width: auto;
+  display: block;
+  flex-shrink: 0;
+  object-fit: contain;
 }
 .logo-text h1 {
-  font-family:'Playfair Display',serif; font-size:clamp(14px,3vw,19px);
+  font-family:'Libre Baskerville',serif; font-size:clamp(14px,3vw,19px);
   font-weight:700; color:#fff; line-height:1.2; white-space:nowrap;
 }
 .logo-text span { font-size:10px; color:var(--sand); letter-spacing:.12em; text-transform:uppercase; }
 .header-right   { display:flex; align-items:center; gap:12px; flex-shrink:0; }
-.header-meta    { font-size:11px; color:var(--sand); text-align:right; line-height:1.6; }
-.header-meta strong { color:var(--gold); }
-.btn-refresh {
+/* ── Return link — replaces the refresh button, using its exact styling ── */
+.back-link {
   width:32px; height:32px; background:rgba(168,147,90,.15);
   border:1px solid rgba(168,147,90,.3); border-radius:8px;
-  color:var(--gold); font-size:15px; cursor:pointer;
+  color:var(--gold); cursor:pointer;
   display:flex; align-items:center; justify-content:center;
   transition:background .2s; flex-shrink:0;
+  text-decoration:none;
+  -webkit-tap-highlight-color: transparent;
 }
-.btn-refresh:hover  { background:rgba(168,147,90,.25); }
-.btn-refresh.spinning { animation:spin 1s linear infinite; }
-@keyframes spin { to { transform:rotate(360deg); } }
+.back-link:hover { background:rgba(168,147,90,.25); color:var(--gold); }
+.back-link:active { transform:scale(.94); }
+.back-link:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+.back-link svg { width:15px; height:15px; display:block; }
 
 /* ── NAV ──────────────────────────────────────── */
 nav {
-  background:var(--navy-lt); padding:0 14px;
+  background:var(--navy-lt2); padding:0 14px;
   display:flex; overflow-x:auto; scrollbar-width:none;
   border-bottom:1px solid rgba(168,147,90,.2);
 }
 nav::-webkit-scrollbar { display:none; }
 .tab-btn {
   padding:11px 16px; background:none; border:none; color:var(--sand);
-  font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500;
+  font-family:'Libre Franklin',sans-serif; font-size:12px; font-weight:500;
   cursor:pointer; white-space:nowrap;
   border-bottom:3px solid transparent; transition:color .2s,border-color .2s;
 }
@@ -130,7 +150,7 @@ main { padding:20px 16px 48px; max-width:1280px; margin:0 auto; }
 .tab-panel { display:none; }
 .tab-panel.active { display:block; animation:fadeUp .3s ease; }
 @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
-.section-title { font-family:'Playfair Display',serif; font-size:clamp(18px,4vw,26px); color:var(--navy); margin-bottom:4px; }
+.section-title { font-family:'Libre Baskerville',serif; font-size:clamp(18px,4vw,26px); color:var(--navy); margin-bottom:4px; }
 .section-sub   { font-size:12px; color:var(--olive); margin-bottom:20px; letter-spacing:.04em; }
 
 /* ── KPI CARDS ────────────────────────────────── */
@@ -146,9 +166,9 @@ main { padding:20px 16px 48px; max-width:1280px; margin:0 auto; }
 .kpi-card:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(13,33,54,.25); }
 .kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--gold); }
 .kpi-card .icon  { font-size:20px; margin-bottom:8px; display:block; }
-.kpi-card .value { font-family:'Playfair Display',serif; font-size:clamp(20px,4vw,28px); font-weight:700; color:var(--gold); line-height:1; margin-bottom:4px; }
+.kpi-card .value { font-family:'Libre Baskerville',serif; font-size:clamp(20px,4vw,28px); font-weight:700; color:var(--gold); line-height:1; margin-bottom:4px; }
 .kpi-card .label { font-size:10px; color:var(--sand); text-transform:uppercase; letter-spacing:.08em; line-height:1.4; }
-.kpi-card .sub   { font-size:11px; color:var(--olive); margin-top:5px; }
+.kpi-card .sub   { font-size:11px; color:var(--gold); margin-top:5px; }
 .kpi-card.accent { background:var(--gold); }
 .kpi-card.accent::before { background:var(--navy); }
 .kpi-card.accent .value  { color:var(--navy); }
@@ -165,7 +185,7 @@ main { padding:20px 16px 48px; max-width:1280px; margin:0 auto; }
 }
 .chart-card.dark  { background:var(--navy); border-color:rgba(168,147,90,.2); }
 .chart-card.span-2 { grid-column:1/-1; }
-.chart-title { font-family:'Playfair Display',serif; font-size:14px; color:var(--navy); margin-bottom:3px; }
+.chart-title { font-family:'Libre Baskerville',serif; font-size:14px; color:var(--navy); margin-bottom:3px; }
 .chart-card.dark .chart-title { color:var(--gold); }
 .chart-sub { font-size:11px; color:var(--olive); margin-bottom:14px; }
 .chart-card.dark .chart-sub   { color:var(--sand); opacity:.7; }
@@ -216,7 +236,7 @@ main { padding:20px 16px 48px; max-width:1280px; margin:0 auto; }
 }
 .dep-strip-card:hover, .harvest-strip-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
 .ds-batch, .hs-batch { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 6px; opacity: .85; }
-.ds-amount, .hs-amount { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; line-height: 1; color: #fff; margin-bottom: 4px; }
+.ds-amount, .hs-amount { font-family: 'Libre Baskerville', serif; font-size: 18px; font-weight: 700; line-height: 1; color: #fff; margin-bottom: 4px; }
 .ds-date, .hs-date { font-size: 10px; opacity: .6; color: #fff; }
 .ds-depno, .hs-depno { font-size: 10px; margin-top: 6px; opacity: .5; color: #fff; }
 .dep-strip-total, .harvest-strip-total {
@@ -224,7 +244,7 @@ main { padding:20px 16px 48px; max-width:1280px; margin:0 auto; }
   padding: 14px 16px; background: rgba(168,147,90,.12); border-radius: 8px; border: 1px solid rgba(168,147,90,.3);
 }
 .dep-strip-total .label, .harvest-strip-total .label { font-size: 11px; color: var(--sand); text-transform: uppercase; letter-spacing: .1em; }
-.dep-strip-total .value, .harvest-strip-total .value { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: var(--gold); }
+.dep-strip-total .value, .harvest-strip-total .value { font-family: 'Libre Baskerville', serif; font-size: 20px; font-weight: 700; color: var(--gold); }
 
 /* ── YEAR / MONTH ACCORDION ── */
 .year-accordion-section { margin-bottom: 20px; }
@@ -235,9 +255,9 @@ main { padding:20px 16px 48px; max-width:1280px; margin:0 auto; }
 }
 .year-accordion-header.collapsed { border-radius: 10px; border-bottom-color: transparent; }
 .year-accordion-header:hover { background: var(--navy-lt); }
-.year-accordion-label { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; color: #fff; }
+.year-accordion-label { font-family: 'Libre Baskerville', serif; font-size: 18px; font-weight: 700; color: #fff; }
 .year-accordion-meta { font-size: 11px; color: var(--sand); margin-top: 2px; }
-.year-accordion-total { font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 600; color: var(--gold); }
+.year-accordion-total { font-family: 'Libre Baskerville', serif; font-size: 16px; font-weight: 600; color: var(--gold); }
 .year-accordion-chevron { color: var(--sand); font-size: 12px; transition: transform .3s ease; margin-left: 12px; }
 .year-accordion-chevron.open { transform: rotate(180deg); }
 .year-accordion-body {
@@ -253,9 +273,9 @@ main { padding:20px 16px 48px; max-width:1280px; margin:0 auto; }
   padding: 11px 18px; background: var(--navy); cursor: pointer; user-select: none; transition: background .2s;
 }
 .deposit-month-header:hover, .harvest-month-header:hover { background: var(--navy-lt); }
-.deposit-month-name, .harvest-month-name { font-family: 'Playfair Display', serif; font-size: 14px; font-weight: 700; color: #fff; }
+.deposit-month-name, .harvest-month-name { font-family: 'Libre Baskerville', serif; font-size: 14px; font-weight: 700; color: #fff; }
 .deposit-month-year-tag, .harvest-month-year-tag { font-size: 10px; color: var(--sand); margin-left: 8px; background: rgba(168,147,90,.15); padding: 1px 7px; border-radius: 20px; font-weight: 500; }
-.deposit-month-total, .harvest-month-total { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; color: var(--gold); }
+.deposit-month-total, .harvest-month-total { font-family: 'Libre Baskerville', serif; font-size: 18px; font-weight: 700; color: var(--gold); }
 .deposit-month-chevron, .harvest-month-chevron { color: var(--sand); font-size: 10px; transition: transform .3s ease; margin-left: 10px; }
 .deposit-month-chevron.open, .harvest-month-chevron.open { transform: rotate(180deg); }
 .deposit-month-body, .harvest-month-body { background: #fff; border-top: 1px solid var(--sand); overflow: hidden; max-height: 0; transition: max-height .4s cubic-bezier(.33,1,.68,1); }
@@ -274,7 +294,7 @@ main { padding:20px 16px 48px; max-width:1280px; margin:0 auto; }
 }
 .block-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--gold); }
 .block-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(168,147,90,0.3); }
-.block-card .block-id    { font-family:'Playfair Display',serif; font-size:24px; font-weight:700; color:var(--gold); margin-bottom:4px; }
+.block-card .block-id    { font-family:'Libre Baskerville',serif; font-size:24px; font-weight:700; color:var(--gold); margin-bottom:4px; }
 .block-card .block-size  { font-size:18px; font-weight:600; color:#fff; margin-bottom:2px; }
 .block-card .block-label { font-size:10px; color:var(--sand); text-transform:uppercase; letter-spacing:.05em; }
 .block-card .block-bar   { margin-top:10px; height:4px; background:rgba(255,255,255,.1); border-radius:2px; overflow:hidden; }
@@ -315,7 +335,7 @@ tr:last-child td { border-bottom:none; }
 }
 .deposit-grand-total:hover { background: var(--navy-lt); }
 .deposit-grand-total .label { font-size: 12px; color: var(--sand); text-transform: uppercase; letter-spacing: .1em; }
-.deposit-grand-total .value { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; color: var(--gold); }
+.deposit-grand-total .value { font-family: 'Libre Baskerville', serif; font-size: 24px; font-weight: 700; color: var(--gold); }
 .batch-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; white-space: nowrap; }
 .dep-zero { color: var(--sand) !important; font-style: italic; }
 .dep-amount { font-weight: 600; color: var(--forest); }
@@ -333,7 +353,6 @@ tr:last-child td { border-bottom:none; }
   main { padding:14px 10px 40px; }
   .chart-card { padding:12px; }
   .kpi-grid   { grid-template-columns:repeat(2,1fr); gap:10px; }
-  .header-meta { display:none; }
   .chart-wrap { max-height: 180px; }
   .chart-card.span-2 .chart-wrap { max-height: 260px; }
   .chart-card.span-2 .chart-wrap canvas { max-height: 240px !important; }
@@ -348,8 +367,8 @@ tr:last-child td { border-bottom:none; }
 <body>
 
 <div id="loading-screen">
-  <div class="loading-logo">🍌</div>
-  <div class="loading-title">Elim Farms</div>
+  <div class="loading-logo"><img src="browser.png" alt="Green Valley Farm logo"></div>
+  <div class="loading-title">Green Valley Farm</div>
   <div class="loading-sub">Operations Dashboard</div>
   <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
 </div>
@@ -357,13 +376,21 @@ tr:last-child td { border-bottom:none; }
 
 <header>
   <div class="logo-group">
-    <div class="logo-icon">🍌</div>
-    <div class="logo-text"><h1>Elim Farms</h1><span>Operations Dashboard</span></div>
+    <img class="logo-mark" src="logo-gvf.svg" alt="Green Valley Farm logo"/>
+    <div class="logo-text"><h1>Green Valley Farm</h1><span>Operations Dashboard</span></div>
   </div>
   <div class="header-right">
-    <div class="header-meta"><strong>Live Data</strong><br><span id="data-status">Connecting…</span></div>
-    <button class="btn-refresh" id="btn-refresh" onclick="manualRefresh()" title="Refresh">↻</button>
+    <a class="back-link" href="index.html" aria-label="Return to Data Hub" title="Return to Data Hub">
+      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+          <path d="m9 14l-4-4l4-4" />
+          <path d="M5 10h11a4 4 0 1 1 0 8h-1" />
+        </g>
+      </svg>
+    </a>
   </div>
+  <!-- data-status kept hidden: the refresh JS still writes the "Updated hh:mm" state here -->
+  <span id="data-status" hidden>Connecting…</span>
 </header>
 
 <nav>
@@ -576,9 +603,11 @@ const CSV_LAND='https://docs.google.com/spreadsheets/d/e/2PACX-1vSsLM16vIO2FHQ2e
 const CSV_FINANCIALS='https://docs.google.com/spreadsheets/d/e/2PACX-1vSJbMVAcL_W5nQJU71-7z7KemUt75Ddjd_uk5o11pE-LlM_HVcxwiwGQyvalj5L-Kj6mRVsd5iXWAV1/pub?gid=2036435473&single=true&output=csv';
 const CSV_DEPOSITS='https://docs.google.com/spreadsheets/d/e/2PACX-1vRErLlDmjLbNlKTBdB9MQqq_UbUktZQ81h1WDnWxrgoXMch5X6KslSEB1JBrZMZJRW4QfuGsPhObn98/pub?gid=544905157&single=true&output=csv';
 const TARGET_LAND_HA=50, TOTAL_ACQUIRED_HA=16.73, REFRESH_INTERVAL_MS=60*60*1000;
-const NAVY='#0d2136',GOLD='#a8935a',CREAM='#f4f2ef',SAND='#d8d0c6',OLIVE='#81845a',FOREST='#2f3527',GOLD_L='#c4ac74',GOLD_D='#7a6b41',NAVY_L='#1a3352';
-const BATCH_COLORS=['#004551','#81845a','#7e2138','#002937','#2f3527','#8a949e','#512137','#d6cab0'];
-Chart.defaults.font.family="'DM Sans',sans-serif";Chart.defaults.color='#7a7a7a';
+/* Green Valley Farm chart palette (aligned with map.html tokens) */
+const NAVY='#002E15',GOLD='#a8935a',CREAM='#FAF6E7',SAND='#E5DEC8',OLIVE='#0b7932',FOREST='#1B3E28',GOLD_L='#F2BD4D',GOLD_D='#7B4E00',NAVY_L='#00411E';
+/* Green Valley Farm batch palette — pine/ivy greens + mango accents (aligned with map.html) */
+const BATCH_COLORS=['#00411E','#0b7932','#1B3E28','#01741B','#0b6e2c','#7B4E00','#F2BD4D','#a8935a'];
+Chart.defaults.font.family="'Libre Franklin',sans-serif";Chart.defaults.color='#7a7a7a';
 const CHARTS={};
 
 function showTab(id,btn){
@@ -649,7 +678,7 @@ function upsertChart(id, type, labels, data, opts) {
       const isH = chart.options.indexAxis === 'y';
       const isLine = type === 'line';
       ctx.save();
-      ctx.font = "600 10px 'DM Sans', sans-serif";
+      ctx.font = "600 10px 'Libre Franklin', sans-serif";
       ctx.textAlign = isH ? 'left' : 'center';
       ctx.textBaseline = isH ? 'middle' : 'bottom';
       meta.data.forEach((el, i) => {
@@ -976,7 +1005,17 @@ async function loadDashboard(){
     upsertDualBarChart('c_prodVolume',fin.months,fin.plannedVol,fin.actualVol,'Planned','Actual',NAVY_L,GOLD,false);upsertDualLineChart('c_priceWeight',fin.months,fin.actualPrice,fin.actualWeight,'Avg Price (MWK)','Avg Weight (kg)',GOLD,NAVY_L);upsertChart('c_landProgress_ov','bar',['Planted','Target'],[landInfo.totalPlanted,TARGET_LAND_HA],{dark:false,palette:[GOLD,NAVY_L],showLabels:true});
     const now=new Date();setKPI('data-status','Updated '+now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));toast('✓ Data refreshed');
   }catch(err){console.error('Dashboard error:',err);setKPI('data-status','⚠ Offline — check console');toast('⚠ Could not load data — check CSV URLs');}
-  finally{if(btn)btn.classList.remove('spinning');const ls=document.getElementById('loading-screen');if(ls&&!ls.classList.contains('hidden'))setTimeout(()=>ls.classList.add('hidden'),300);}
+  finally{if(btn)btn.classList.remove('spinning');await hideLoadingScreen();}
+}
+/* Fade the loading screen out only once it has been up for MIN_LOADING_MS
+   (aligned with map.html — same 7 s grace period, success or failure). */
+const MIN_LOADING_MS=7000;
+const loadingStart=Date.now();
+async function hideLoadingScreen(){
+  const remaining=MIN_LOADING_MS-(Date.now()-loadingStart);
+  if(remaining>0)await new Promise(r=>setTimeout(r,remaining));
+  const ls=document.getElementById('loading-screen');
+  if(ls)ls.classList.add('hidden');
 }
 function manualRefresh(){loadDashboard();}
 window.addEventListener('DOMContentLoaded',()=>{loadDashboard();setInterval(loadDashboard,REFRESH_INTERVAL_MS);});

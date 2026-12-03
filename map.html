@@ -487,21 +487,30 @@
       padding: 16px clamp(18px, 5vw, 24px) 14px;
       border-bottom: 1px solid var(--line);
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;   /* title + nav grouped left, close button at right */
       align-items: center;
+      gap: 12px;
     }
+    .panel-header .close-button { margin-left: auto; }
     .panel-content {
       height: calc(100% - 78px);
       overflow-y: auto;
       padding: 0 clamp(18px, 5vw, 24px) 16px;
       -webkit-overflow-scrolling: touch;
     }
+    /* Block panel: subtitle removed, so the title fills the header row */
     .panel-title {
       color: var(--purple);
       font-weight: 700;
-      font-size: clamp(17px, 4.5vw, 21px);
+      font-size: clamp(22px, 6vw, 30px);
       font-family: 'Libre Baskerville', serif;
       margin: 0;
+      line-height: 1.15;
+      flex: 0 1 auto;            /* shrink-to-fit: nav sits right after the title */
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .panel-subtitle {
       color: var(--muted);
@@ -510,6 +519,55 @@
       margin: 2px 0 0;
       letter-spacing: .04em;
     }
+    /* Prev / Next: icon buttons with labels underneath, after the block name */
+    .panel-nav {
+      display: flex;
+      gap: 14px;
+      flex: 0 0 auto;
+    }
+    .panel-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .panel-nav-label {
+      font-family: 'Libre Franklin', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: .04em;
+      line-height: 1;
+    }
+    .panel-nav-btn {
+      width: clamp(34px, 8vw, 40px);
+      height: clamp(34px, 8vw, 40px);
+      flex: 0 0 auto;
+      border: none;
+      border-radius: 10px;
+      background: var(--white);
+      color: var(--purple);
+      box-shadow: 0 0 0 2px var(--line);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: box-shadow 0.2s ease, transform 0.15s ease, background 0.2s ease;
+    }
+    .panel-nav-btn svg { width: 20px; height: 20px; display: block; }
+    .panel-nav-btn:hover {
+      /* purple glow */
+      box-shadow: 0 0 10px 2px rgba(26, 7, 58, 0.55), 0 0 0 2px var(--purple);
+    }
+    .panel-nav-btn:active {
+      transform: scale(0.9);
+      background: var(--violet);
+      color: var(--white);
+      box-shadow: 0 0 12px 3px rgba(26, 7, 58, 0.65);
+    }
+    .panel-nav-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
     .close-button {
       width: clamp(36px, 8vw, 44px);
       height: clamp(36px, 8vw, 44px);
@@ -893,16 +951,19 @@
         <span class="button-label">Search</span>
       </div>
       <div class="control-button-wrapper">
-        <button id="prev-block" class="control-button" aria-label="Previous block"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
-          <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12l6 6m-6-6l6-6" />
+        <button id="reset-view" class="control-button" aria-label="Reset map view"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
+          <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0" />
+            <path d="M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0m8-10v2m0 16v2m8-10h2M2 12h2" />
+          </g>
         </svg></button>
-        <span class="button-label">Prev</span>
+        <span class="button-label">Reset</span>
       </div>
       <div class="control-button-wrapper">
-        <button id="next-block" class="control-button" aria-label="Next block"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
-          <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6 6l6-6m-6-6l6 6" />
+        <button id="export-button" class="control-button" aria-label="Export farm report"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
+          <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5l5-5m-5-7v12" />
         </svg></button>
-        <span class="button-label">Next</span>
+        <span class="button-label">Export</span>
       </div>
       <div class="control-button-wrapper">
         <button id="help-button" class="control-button" aria-label="Show help"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
@@ -915,9 +976,26 @@
     <!-- Bottom Panels -->
     <div id="block-panel" class="info-panel" role="dialog" aria-modal="true" aria-hidden="true">
       <div class="panel-header">
-        <div>
-          <div class="panel-title" id="block-panel-title">Block Details</div>
-          <div class="panel-subtitle" id="block-panel-subtitle"></div>
+        <div class="panel-title" id="block-panel-title">Block Details</div>
+        <div class="panel-nav" role="navigation" aria-label="Cycle blocks">
+          <div class="panel-nav-item">
+            <button type="button" id="panel-prev" class="panel-nav-btn" aria-label="Previous block"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
+              <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+                <path d="m12 8l-4 4l4 4m4-4H8" />
+                <path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              </g>
+            </svg></button>
+            <span class="panel-nav-label">Prev</span>
+          </div>
+          <div class="panel-nav-item">
+            <button type="button" id="panel-next" class="panel-nav-btn" aria-label="Next block"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
+              <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+                <path d="m12 16l4-4l-4-4m-4 4h8" />
+                <path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              </g>
+            </svg></button>
+            <span class="panel-nav-label">Next</span>
+          </div>
         </div>
         <button class="close-button" aria-label="Close panel">×</button>
       </div>
@@ -980,8 +1058,16 @@
         <p>Tap Search to find a block by name (e.g., Block 1). Results appear as you type.</p>
       </div>
       <div class="help-item">
-        <h3><svg class="help-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M5 12h14M5 12l6 6m-6-6l6-6"/></svg>Navigation</h3>
-        <p>Use the Prev and Next buttons to cycle through blocks in order.</p>
+        <h3><svg class="help-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m12 8l-4 4l4 4m4-4H8"/><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Navigation</h3>
+        <p>Use the arrow buttons beside the block name (or the ← / → arrow keys) to cycle through blocks in order.</p>
+      </div>
+      <div class="help-item">
+        <h3><svg class="help-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/><path d="M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0m8-10v2m0 16v2m8-10h2M2 12h2"/></svg>Reset View</h3>
+        <p>After zooming or panning the map, the Reset button returns the view to the full-farm overview and clears the selected block.</p>
+      </div>
+      <div class="help-item">
+        <h3><svg class="help-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5l5-5m-5-7v12"/></svg>Export Report</h3>
+        <p>The Export button downloads a PNG farm report — summary stats, a labelled map snapshot and the full block table — ready to share with anyone.</p>
       </div>
       <div class="help-item">
         <h3><svg class="help-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2s7 7.6 7 12a7 7 0 1 1-14 0c0-4.4 7-12 7-12Z"/></svg>Color Legend</h3>
@@ -1023,8 +1109,8 @@
     const summaryButton = d3.select("#summary-button");
     const blocksButton = d3.select("#blocks-button");
     const searchButton = d3.select("#search-button");
-    const prevButton = d3.select("#prev-block");
-    const nextButton = d3.select("#next-block");
+    const resetViewButton = d3.select("#reset-view");
+    const exportButton = d3.select("#export-button");
     const helpButton = d3.select("#help-button");
 
     const blockPanel = d3.select("#block-panel");
@@ -1038,7 +1124,6 @@
     const searchResults = d3.select("#search-results");
 
     const blockPanelTitle = d3.select("#block-panel-title");
-    const blockPanelSubtitle = d3.select("#block-panel-subtitle");
     const blockPanelContent = d3.select("#block-panel-content");
     const summaryPanelContent = d3.select("#summary-panel-content");
     const blocksTableBody = d3.select("#blocks-table-body");
@@ -1142,7 +1227,7 @@
 
       // Wide/landscape view: draw the map ~15% LARGER than the free area so
       // the blocks read bigger. Portrait keeps the Green Valley fit as-is.
-      const MAP_SCALE_UP = 0.27;
+      const MAP_SCALE_UP = 0.20;
       const grow = 1 + MAP_SCALE_UP;
 
       if (portrait) {
@@ -1172,7 +1257,7 @@
       const wideH = freeH * grow;
       const wcx = (freeLeft + freeRight)  / 2;
       // same 0.065 shift-down as the portrait view, so the map sits lower
-      const wcy = (freeTop  + freeBottom) / 2 + freeH * 0.02;
+      const wcy = (freeTop  + freeBottom) / 2 + freeH * 0.015;
       projection.fitExtent(
         [[wcx - wideW / 2, wcy - wideH / 2], [wcx + wideW / 2, wcy + wideH / 2]],
         geoData
@@ -1396,6 +1481,9 @@
     function addBlockLabels() {
       if (!geoData || !geoData.features) return;
       removeBlockLabels();
+      // Labels live INSIDE mapGroup, which already carries the zoom transform,
+      // so their x/y stay in raw map coordinates (centroid) and stick to the
+      // blocks automatically through zoom/pan.
       const labelsGroup = mapGroup.append("g").attr("class", "block-labels");
       blockLabels = labelsGroup.selectAll("text")
         .data(geoData.features)
@@ -1407,17 +1495,14 @@
           const name = featureName(d);
           return name.length > 10 ? name.substring(0, 8) + "…" : name;
         })
-        .attr("x", d => { try { return currentTransform.apply(path.centroid(d))[0]; } catch (e) { return 0; } })
-        .attr("y", d => { try { return currentTransform.apply(path.centroid(d))[1]; } catch (e) { return 0; } });
+        .attr("x", d => { try { return path.centroid(d)[0]; } catch (e) { return 0; } })
+        .attr("y", d => { try { return path.centroid(d)[1]; } catch (e) { return 0; } });
     }
     function removeBlockLabels() { d3.selectAll(".block-labels").remove(); blockLabels = null; }
 
-    function updateLabelPositions() {
-      if (!blockLabels) return;
-      blockLabels
-        .attr("x", d => { try { return currentTransform.apply(path.centroid(d))[0]; } catch (e) { return 0; } })
-        .attr("y", d => { try { return currentTransform.apply(path.centroid(d))[1]; } catch (e) { return 0; } });
-    }
+    // Kept for API compatibility: labels are inside the transformed group now,
+    // so no manual repositioning is needed on zoom/pan.
+    function updateLabelPositions() {}
 
     function initZoom() {
       zoomBehavior = d3.zoom()
@@ -1508,7 +1593,6 @@
       const trees = l ? l.trees : 0;
       const share = l && totalFarmArea > 0 ? (size / totalFarmArea) * 100 : 0;
       const density = size > 0 ? trees / size : 0;
-      blockPanelSubtitle.text(l ? `${size.toFixed(2)} ha · ${share.toFixed(1)}% of farm` : 'No land data in the sheet yet');
       const barPct = Math.min(100, share);
       const html = `
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:0;">
@@ -1738,19 +1822,170 @@
       if (feature) onBlockClick({ currentTarget: null }, feature);
     }
 
+    // ========== EXPORT: FARM REPORT PNG ==========
+    // Builds a self-contained SVG (farm header, summary tiles, a full-farm map
+    // snapshot drawn from the current projection with block labels, and the
+    // full block table), rasterises it to PNG and downloads it.
+    function exportFarmReport() {
+      if (!geoData || !geoData.features || !geoData.features.length) { toast('⚠ No map data to export'); return; }
+      toast('Exporting report…');
+
+      const W = 1080;
+      const fontFamily = "'Libre Baskerville', 'Libre Franklin', serif";
+      const PURPLE = '#19073a', PURPLE_MID = '#2a1553', ORANGE = '#F89503',
+            ORANGE_DEEP = '#8a5200', CREAM = '#FEFEFD', LINE = '#d9d1da', MUTED = '#57505f';
+      const rows = 44, pad = 40;
+      let y = pad;
+
+      // ---- capture the current map geometry (re-projected to fit a report box) ----
+      const mapBoxW = W - pad * 2, mapBoxH = 360;
+      const tmpProj = d3.geoIdentity().reflectY(true);
+      const tmpPath = d3.geoPath().projection(tmpProj);
+      tmpProj.fitExtent([[0, 0], [mapBoxW, mapBoxH]], geoData);
+
+      const blockPaths = geoData.features.map(f => {
+        try { return tmpPath(f); } catch (e) { return null; }
+      }).filter(Boolean).join(' ');
+
+      const labelEls = geoData.features.map(f => {
+        try {
+          const c = tmpProj.centroid ? tmpProj.centroid(f) : tmpPath.centroid(f);
+          const name = featureName(f);
+          return `<text x="${c[0]}" y="${c[1] + 4}" text-anchor="middle" font-family="Libre Franklin, sans-serif" font-size="13" font-weight="600" fill="${PURPLE}">${name}</text>`;
+        } catch (e) { return ''; }
+      }).join('');
+
+      // ---- summary + table data ----
+      const list = allBlocks();
+      const avgSize = list.length ? totalFarmArea / list.length : 0;
+      const avgDensity = totalFarmArea > 0 ? totalTrees / totalFarmArea : 0;
+      const tableRows = list.map(b => {
+        const l = landOf(b);
+        const size = l ? l.size : 0, trees = l ? l.trees : 0;
+        const share = l && totalFarmArea > 0 ? (size / totalFarmArea) * 100 : 0;
+        const density = size > 0 ? trees / size : 0;
+        return { b, size, trees, share, density };
+      });
+
+      const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const escXml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      // ---- layout ----
+      const headerH = 90;
+      const tilesH = 120;
+      const mapH = mapBoxH + 50;
+      const tableH = 34 + tableRows.length * rows + 20;
+      const H = pad + headerH + 10 + tilesH + 10 + mapH + 10 + tableH + pad;
+
+      let svgParts = [];
+      // header band
+      svgParts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${CREAM}"/>`);
+      svgParts.push(`<rect x="0" y="0" width="${W}" height="${headerH + pad}" fill="${PURPLE}"/>`);
+      svgParts.push(`<text x="${pad}" y="${pad + 34}" font-family="${fontFamily}" font-size="30" font-weight="700" fill="${CREAM}">TTTHEME Investiment Farm</text>`);
+      svgParts.push(`<text x="${pad}" y="${pad + 62}" font-family="Libre Franklin, sans-serif" font-size="15" fill="${ORANGE}" letter-spacing="2">FARM REPORT · ${dateStr} · ${sheetBlocks.length} BLOCKS · ${totalFarmArea.toFixed(1)} HA · ${fmt(totalTrees)} TREES</text>`);
+
+      y = headerH + pad + 10;
+      // summary tiles (2x2)
+      const tiles = [
+        ['Total Area', totalFarmArea.toFixed(1) + ' ha', 'across ' + sheetBlocks.length + ' blocks'],
+        ['Total Trees', fmt(totalTrees), 'all blocks'],
+        ['Avg Block Size', avgSize.toFixed(2) + ' ha', 'per block'],
+        ['Avg Density', fmt(avgDensity) + ' /ha', 'trees per hectare']
+      ];
+      const tw = (W - pad * 2 - 12) / 2, th = (tilesH - 12) / 2;
+      tiles.forEach((t, i) => {
+        const tx = pad + (i % 2) * (tw + 12), ty = y + Math.floor(i / 2) * (th + 12);
+        svgParts.push(`<rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx="14" fill="${i < 2 ? PURPLE : PURPLE_MID}"/>`);
+        svgParts.push(`<text x="${tx + 20}" y="${ty + 26}" font-family="Libre Franklin, sans-serif" font-size="11" font-weight="700" fill="${ORANGE}" letter-spacing="2">${t[0].toUpperCase()}</text>`);
+        svgParts.push(`<text x="${tx + 20}" y="${ty + 62}" font-family="${fontFamily}" font-size="28" font-weight="700" fill="${CREAM}">${t[1]}</text>`);
+        svgParts.push(`<text x="${tx + 20}" y="${ty + 84}" font-family="Libre Franklin, sans-serif" font-size="12" fill="${LINE}">${t[2]}</text>`);
+      });
+
+      y += tilesH + 10;
+      // map snapshot
+      svgParts.push(`<text x="${pad}" y="${y + 18}" font-family="Libre Franklin, sans-serif" font-size="11" font-weight="700" fill="${MUTED}" letter-spacing="2">FARM MAP</text>`);
+      svgParts.push(`<g transform="translate(${pad}, ${y + 30})"><rect x="0" y="0" width="${mapBoxW}" height="${mapBoxH}" fill="#F8F5F7" stroke="${LINE}" rx="10"/>`);
+      svgParts.push(`<g fill="#3a1d6b" stroke="#ffffff" stroke-width="1.5">${blockPaths ? `<path d="${escXml(blockPaths)}"/>` : ''}</g>`);
+      svgParts.push(`${labelEls}</g>`);
+
+      y += mapH + 10;
+      // table
+      svgParts.push(`<text x="${pad}" y="${y + 18}" font-family="Libre Franklin, sans-serif" font-size="11" font-weight="700" fill="${MUTED}" letter-spacing="2">ALL BLOCKS</text>`);
+      y += 30;
+      const cols = [
+        ['BLOCK', 0], ['AREA (HA)', 200], ['TREES', 360], ['SHARE', 480],
+        ['TREES/HA', 590], ['DENSITY BAR', 700]
+      ];
+      const colW = W - pad * 2;
+      svgParts.push(`<rect x="${pad}" y="${y}" width="${colW}" height="30" fill="${PURPLE}"/>`);
+      cols.forEach(c => svgParts.push(`<text x="${pad + 12 + c[1]}" y="${y + 20}" font-family="Libre Franklin, sans-serif" font-size="11" font-weight="600" fill="${ORANGE}" letter-spacing="1">${c[0]}</text>`));
+      y += 30;
+      tableRows.forEach((r, i) => {
+        if (i % 2 === 0) svgParts.push(`<rect x="${pad}" y="${y}" width="${colW}" height="${rows}" fill="#F8F5F7"/>`);
+        const vals = [escXml(r.b), r.size.toFixed(2), fmt(r.trees), r.share.toFixed(1) + '%', fmt(r.density)];
+        cols.slice(0, 5).forEach((c, j) => svgParts.push(`<text x="${pad + 12 + c[1]}" y="${y + 28}" font-family="Libre Franklin, sans-serif" font-size="14" fill="${j === 0 ? PURPLE : MUTED}" font-weight="${j === 0 ? '600' : '400'}">${vals[j]}</text>`));
+        const barMax = 260, barW = Math.max(2, Math.min(100, r.share) / 100 * barMax);
+        svgParts.push(`<rect x="${pad + 12 + cols[5][1]}" y="${y + 12}" width="${barMax}" height="12" rx="6" fill="${LINE}"/>`);
+        svgParts.push(`<rect x="${pad + 12 + cols[5][1]}" y="${y + 12}" width="${barW}" height="12" rx="6" fill="${ORANGE}"/>`);
+        y += rows;
+      });
+      svgParts.push(`<text x="${pad}" y="${y + 8}" font-family="Libre Franklin, sans-serif" font-size="11" fill="${MUTED}">Generated from the live map · ${dateStr}</text>`);
+
+      // ---- rasterise ----
+      const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svgParts.join('')}</svg>`;
+      const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = W * 2; canvas.height = H * 2;   // 2x for crisp text
+          const ctx = canvas.getContext('2d');
+          ctx.scale(2, 2);
+          ctx.drawImage(img, 0, 0, W, H);
+          canvas.toBlob(function (pngBlob) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(pngBlob);
+            a.download = 'TTTHEME-farm-report-' + new Date().toISOString().slice(0, 10) + '.png';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => { URL.revokeObjectURL(a.href); URL.revokeObjectURL(url); }, 2000);
+            toast('✓ Report downloaded');
+          }, 'image/png');
+        } catch (err) {
+          console.error('Export failed:', err);
+          toast('⚠ Export failed');
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.onerror = function () { toast('⚠ Export failed'); URL.revokeObjectURL(url); };
+      img.src = url;
+    }
+
     function setupEventListeners() {
       summaryButton.on("click", () => { updateSummaryPanel(); showPanel(summaryPanel); header.classed("hidden", true); farmInfo.classed("hidden", true); });
       blocksButton.on("click", () => { updateBlocksPanel(); showPanel(blocksPanel); header.classed("hidden", true); farmInfo.classed("hidden", true); });
-      prevButton.on("click", selectPreviousBlock);
-      nextButton.on("click", selectNextBlock);
+      resetViewButton.on("click", resetView);
+      exportButton.on("click", exportFarmReport);
+      d3.select("#panel-prev").on("click", selectPreviousBlock);
+      d3.select("#panel-next").on("click", selectNextBlock);
       d3.select("#block-panel .close-button").on("click", resetView);
       d3.select("#summary-panel .close-button").on("click", resetView);
       d3.select("#blocks-panel .close-button").on("click", resetView);
       document.addEventListener('keydown', e => {
-        if (e.key !== 'Escape') return;
-        if (helpPanel.classed('visible')) { hideHelpPanel(); return; }
-        if (blockPanel.classed('visible') || summaryPanel.classed('visible') || blocksPanel.classed('visible')) { resetView(); return; }
-        if (searchDropdown.style('display') === 'block') hideSearchDropdown();
+        if (e.key === 'Escape') {
+          if (helpPanel.classed('visible')) { hideHelpPanel(); return; }
+          if (blockPanel.classed('visible') || summaryPanel.classed('visible') || blocksPanel.classed('visible')) { resetView(); return; }
+          if (searchDropdown.style('display') === 'block') hideSearchDropdown();
+          return;
+        }
+        // Arrow keys cycle blocks while the block panel is open
+        if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && blockPanel.classed('visible')) {
+          e.preventDefault();
+          if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+          if (e.key === 'ArrowLeft') selectPreviousBlock(); else selectNextBlock();
+        }
       });
       setupSearch();
       setupHelp();

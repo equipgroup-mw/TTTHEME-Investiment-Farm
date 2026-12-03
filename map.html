@@ -66,6 +66,11 @@
       --block-color: #8b8b8b;
       --mobile-padding: 16px;
       --click-target-stroke: clamp(16px, 5vw, 24px);
+
+      /* Back button footprint — used to reserve space so the header never overlaps it */
+      --back-btn-size: clamp(44px, 10vw, 52px);
+      --back-btn-gap: 8px;
+      --back-reserved: calc(var(--back-btn-size) + var(--mobile-padding) + var(--back-btn-gap));
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -104,10 +109,14 @@
       width: calc(96px * var(--ls)); height: calc(96px * var(--ls));
       background: var(--white); border-radius: calc(24px * var(--ls));
       display: flex; align-items: center; justify-content: center;
-      padding: calc(10px * var(--ls));
+      overflow: hidden;                 /* crop the logo to the tile — no gaps */
       animation: pulse 1.8s ease-in-out infinite;
     }
-    .loading-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .loading-logo img {
+      width: 100%; height: 100%;
+      object-fit: cover;                /* fill edge-to-edge, minor cropping OK */
+      display: block;
+    }
     @keyframes pulse {
       0%,100% { transform: scale(1);     box-shadow: 0 0 0 0                       rgba(248,149,3,.4); }
       50%      { transform: scale(1.06); box-shadow: 0 0 0 calc(14px * var(--ls))  rgba(248,149,3,0); }
@@ -134,53 +143,71 @@
     }
     #toast.show { transform:translateX(-50%) translateY(0); }
 
-    /* ---------- Header ---------- */
+    /* ---------- Header ----------
+       Width fix: the header reserves horizontal space equal to the back button
+       footprint on the left, and the same on the right so it stays centred.
+       That guarantees the pill can never slide under the Return button. */
     .header {
       position: absolute;
-      top: max(20px, env(safe-area-inset-top));
-      left: var(--mobile-padding);
-      right: var(--mobile-padding);
+      top: max(12px, env(safe-area-inset-top));
+      left: var(--back-reserved);
+      right: var(--back-reserved);
       z-index: 75;
       pointer-events: none;
       text-align: center;
     }
-    .header.hidden { opacity: 0; visibility: hidden; }
+
+    .header.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
 
     .header h1 {
       margin: 0 auto;
-      padding: 12px 18px;
-      font-size: clamp(14px, 3vw, 19px);
+      padding: 8px 14px;
+      font-size: clamp(13px, 2.8vw, 17px);
       color: var(--purple);
       background: var(--white);
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(21,7,48,0.15);
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(21,7,48,0.12);
       font-weight: 700;
       pointer-events: auto;
-      max-width: 100%;
-      line-height: 1.2;
+      line-height: 1.15;
       font-family: 'Libre Baskerville', serif;
       backdrop-filter: blur(8px);
       border: none;
       display: inline-flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       text-align: left;
+      max-width: 100%;
+      min-width: 0;              /* allow inner text to shrink */
+      overflow: hidden;
+    }
+
+    /* Title text can ellipsize rather than forcing the pill wider */
+    .header h1 .title-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .header h1 .page-sub {
-      font-size: 10px;
+      font-size: 9px;
       color: var(--orange-deep);
-      letter-spacing: .12em;
+      letter-spacing: .1em;
       text-transform: uppercase;
       display: block;
-      margin-top: 2px;
+      margin-top: 0;
+      line-height: 1;
     }
 
     /* the logo — plain <img> so the SVG's own colours show, no mask/overlay */
     .title-logo {
       display: block;
       flex-shrink: 0;
-      height: 40px;
+      height: 28px;
       aspect-ratio: 1500 / 1018;   /* matches your cropped logo.svg */
     }
     .title-logo img {
@@ -193,7 +220,7 @@
     /* Back to Data Hub */
     .back-link {
       position: absolute;
-      top: max(20px, env(safe-area-inset-top));
+      top: max(12px, env(safe-area-inset-top));
       left: var(--mobile-padding);
       z-index: 76;
       display: flex;
@@ -275,41 +302,32 @@
     /* Farm info footer */
     .farm-info {
       position: absolute;
-      bottom: max(20px, 8vh, env(safe-area-inset-bottom));
+      bottom: max(14px, env(safe-area-inset-bottom));
       left: max(12px, 3vw);
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 4px;
+      gap: 1px;
       z-index: 60;
       pointer-events: none;
-      padding: clamp(10px, 2vh, 16px) clamp(12px, 3vw, 20px);
+      padding: 8px 12px;
       background: var(--purple-dark);
-      border-radius: 12px;
-      backdrop-filter: blur(8px);
-      border: none;
-      box-shadow: 0 4px 12px rgba(21,7,48,0.08);
-      max-width: min(280px, 45vw);
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(21,7,48,0.12);
+      width: max-content;
+      max-width: 45vw;
     }
-    .farm-name {
-      font-size: clamp(16px, 4vw, 18px);
-      font-weight: 700;
-      color: var(--orange);
-      font-family: 'Libre Baskerville', serif;
-      margin: 0;
-    }
+    .farm-info.hidden { opacity: 0; visibility: hidden; }
+    .farm-stats { font-size: 11px; line-height: 1.4; color: var(--line); margin: 0; white-space: nowrap; }
+    .farm-stats b { color: var(--orange); font-weight: 700; }
     .farm-stats:empty { display: none; }
-    .farm-stats {
-      font-size: clamp(12px, 3vw, 14px);
-      color: var(--line);
-      margin: 0;
-    }
 
     /* ---------- Map Container ---------- */
     #map-container {
       position: absolute;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       left: 0;
       top: 0;
       overflow: hidden;
@@ -743,17 +761,22 @@
       .control-buttons { right: 28px; gap: 20px; }
       .control-button { width: 60px; height: 60px; }
       .button-label { font-size: 12px; padding: 3px 9px; }
-      .back-link { top: 28px; left: 28px; }
-      .header { top: 28px; }
-      .header h1 { font-size: 24px; padding: 14px 26px; }
-      .header h1 .page-sub { font-size: 12px; }
-      .title-logo { height: 52px; }
+      .back-link { top: 20px; left: 28px; }
+      .header {
+        top: 20px;
+        /* Reserve room for the bigger back button on desktop */
+        left: calc(28px + 60px + 16px);
+        right: calc(28px + 60px + 16px);
+      }
+      .header h1 { font-size: 20px; padding: 10px 22px; }
+      .header h1 .page-sub { font-size: 11px; }
+      .title-logo { height: 36px; }
       .block-label { font-size: 14px; }
-      .farm-info { left: 28px; bottom: 28px; max-width: 380px; padding: 18px 24px; gap: 6px; }
-      .farm-name { font-size: 22px; }
-      .farm-stats { font-size: 16px; }
+      .farm-info { left: 28px; bottom: 28px; padding: 10px 16px; }
+      .farm-stats { font-size: 13px; }
     }
 
+    /* ---------- RESPONSIVE ---------- */
     @media (max-height: 700px) {
       .info-panel.visible { height: 65vh; }
       .control-buttons { gap: 8px; }
@@ -761,20 +784,24 @@
     @media (max-height: 500px) {
       .info-panel.visible { height: 75vh; }
       .farm-info { bottom: 10px; padding: 8px 12px; }
-      .farm-name { font-size: 16px; }
-      .farm-stats { font-size: 12px; }
       .control-button { width: 40px; height: 40px; font-size: 18px; }
+    }
+
+    /* On very narrow screens, drop the subtitle first, then the logo */
+    @media (max-width: 380px) {
+      .header h1 { gap: 6px; padding: 6px 10px; font-size: 13px; }
+      .header h1 .page-sub { display: none; }
+      .title-logo { height: 24px; }
     }
     @media (max-width: 320px) {
       .control-button { width: 40px; height: 40px; font-size: 18px; }
       .button-label { font-size: 8px; padding: 2px 4px; }
-      .header h1 { font-size: 16px; padding: 8px 12px; }
-      .title-logo { height: 30px; }
+      .header h1 { font-size: 12px; padding: 6px 10px; }
+      .title-logo { display: none; }
     }
+
     @media (orientation: landscape) and (max-height: 450px) {
       .farm-info { bottom: 10px; left: 10px; padding: 6px 10px; }
-      .farm-name { font-size: 14px; }
-      .farm-stats { font-size: 11px; }
       .control-button { width: 38px; height: 38px; font-size: 16px; }
       .button-label { font-size: 8px; }
     }
@@ -784,7 +811,7 @@
 <body>
   <!-- Loading Screen -->
   <div id="loading-screen">
-    <div class="loading-logo"><img src="logoOG.png" alt="TTTHEME Investiment Farm logo"></div>
+    <div class="loading-logo"><img src="browser.png" alt="TTTHEME Investiment Farm logo"></div>
     <div class="loading-title">TTTHEME Investiment Farm</div>
     <div class="loading-sub">Live Map</div>
     <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
@@ -809,7 +836,7 @@
       <span class="title-logo" role="img" aria-label="TTTHEME Investiment Farm logo">
         <img src="logo-ttt.svg" alt="" aria-hidden="true">
       </span>
-      <span class="title-text">TTTHEME Investiment Farm<span class="page-sub">Live Map</span></span>
+      <span class="title-text">TTTHEME Farm<span class="page-sub">Live Map</span></span>
     </h1>
     <div id="searchDropdown" class="search-dropdown" role="search" aria-hidden="true">
       <input type="text" id="block-search" placeholder="Search blocks (Block 1, Block 2...)" autocomplete="off" aria-label="Search blocks by name" />
@@ -818,8 +845,8 @@
   </div>
 
   <div class="farm-info" id="farmInfo">
-    <p class="farm-name" id="farmNameDisplay">TTTHEME Investiment Farm</p>
-    <p class="farm-stats" id="farmStatsDisplay">Syncing live data...</p>
+    <p class="farm-stats" id="farmStatsDisplay">Syncing…</p>
+    <p class="farm-stats" id="farmAreaDisplay"></p>
     <p class="farm-stats" id="farmTreesDisplay"></p>
   </div>
 
@@ -1018,6 +1045,7 @@
     const blocksPanelSubtitle = d3.select("#blocks-panel-subtitle");
 
     const farmStatsDisplay = d3.select("#farmStatsDisplay");
+    const farmAreaDisplay = d3.select("#farmAreaDisplay");
     const farmTreesDisplay = d3.select("#farmTreesDisplay");
 
     const projection = d3.geoIdentity().reflectY(true);
@@ -1091,14 +1119,64 @@
       return true;
     }
     function fitMap() {
-      const wide = width >= 900;
+      const big = Math.min(width, height) >= 700;
+      const portrait = height > width;
+      const titleEl = document.getElementById('page-title');
+      const cardEl  = farmInfo.node();
+      const headerBottom = titleEl ? titleEl.getBoundingClientRect().bottom : 100;
+      const cardTop      = cardEl  ? cardEl.getBoundingClientRect().top : height - 90;
+
       const p = {
-        top:    wide ? 110 : 120,
-        right:  wide ? 110 : 84,
-        bottom: wide ? 110 : (height > width ? 170 : 120),
-        left:   wide ? 110 : 20
+        top:    headerBottom + 6,
+        bottom: Math.max(60, height - cardTop + 8),
+        right:  big ? 112 : 68,
+        left:   big ? 36  : 12
       };
-      projection.fitExtent([[p.left, p.top], [Math.max(p.left + 50, width - p.right), Math.max(p.top + 50, height - p.bottom)]], geoData);
+
+      const freeLeft   = p.left;
+      const freeTop    = p.top;
+      const freeRight  = Math.max(p.left + 50, width - p.right);
+      const freeBottom = Math.max(p.top + 50, height - p.bottom);
+      const freeW = freeRight  - freeLeft;
+      const freeH = freeBottom - freeTop;
+
+      // Wide/landscape view: draw the map ~15% LARGER than the free area so
+      // the blocks read bigger. Portrait keeps the Green Valley fit as-is.
+      const MAP_SCALE_UP = 0.27;
+      const grow = 1 + MAP_SCALE_UP;
+
+      if (portrait) {
+        const scaleUp = -0.10;
+        const shrink  = 1 / (1 + scaleUp);
+        const shiftDown = freeH * 0.065;
+
+        const cx = (freeLeft + freeRight)  / 2;
+        const cy = (freeTop  + freeBottom) / 2 + shiftDown;
+
+        const newW = freeW * shrink;
+        const newH = freeH * shrink;
+
+        const newL = cx - newW / 2;
+        const newT = cy - newH / 2;
+        const newR = cx + newW / 2;
+        const newB = cy + newH / 2;
+
+        projection.fitExtent(
+          [[newL, newT], [newR, newB]],
+          geoData
+        );
+        return;
+      }
+
+      const wideW = freeW * grow;
+      const wideH = freeH * grow;
+      const wcx = (freeLeft + freeRight)  / 2;
+      // same 0.065 shift-down as the portrait view, so the map sits lower
+      const wcy = (freeTop  + freeBottom) / 2 + freeH * 0.02;
+      projection.fitExtent(
+        [[wcx - wideW / 2, wcy - wideH / 2], [wcx + wideW / 2, wcy + wideH / 2]],
+        geoData
+      );
     }
 
     function parseCSV(text) {
@@ -1237,12 +1315,14 @@
 
     function updateFarmInfo() {
       if (!sheetOk && sheetBlocks.length === 0) {
-        farmStatsDisplay.text(`${geoData ? geoData.features.length : 0} blocks · data offline`);
+        farmStatsDisplay.html(`<b>${geoData ? geoData.features.length : 0}</b> blocks`);
+        farmAreaDisplay.text('data offline');
         farmTreesDisplay.text('');
         return;
       }
-      farmStatsDisplay.text(`${sheetBlocks.length} blocks · ${totalFarmArea.toFixed(1)} ha`);
-      farmTreesDisplay.text(`${fmt(totalTrees)} trees`);
+      farmStatsDisplay.html(`<b>${sheetBlocks.length}</b> blocks`);
+      farmAreaDisplay.html(`<b>${totalFarmArea.toFixed(1)}</b> ha of total land`);
+      farmTreesDisplay.html(`<b>${fmt(totalTrees)}</b> trees`);
     }
 
     function drawBlocks() {

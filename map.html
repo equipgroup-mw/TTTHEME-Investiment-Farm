@@ -349,7 +349,7 @@
       paint-order: stroke;
       outline: none !important;
       -webkit-tap-highlight-color: transparent !important;
-      transition: opacity 150ms ease;
+      transition: fill 150ms ease, stroke 150ms ease, stroke-width 150ms ease;
     }
     .block-click-target {
       fill: transparent !important;
@@ -366,6 +366,24 @@
     }
     .block.faded { opacity: 0.12; }
 
+    /* Hover visual state — toggled by JS on pointerenter/pointerleave.
+       The click target sits above the block and receives the pointer events,
+       so we drive the visual state on the matching .block path. */
+    .block.hovered {
+      fill: var(--violet-hover);          /* lighter violet on hover */
+      stroke: var(--orange);              /* orange halo stroke */
+      stroke-width: 3.5px;
+      filter: url(#hoverGlow);
+    }
+
+    /* Selected always wins over hover */
+    .block.selected,
+    .block.selected.hovered {
+      filter: url(#selectedGlow);
+      stroke: var(--orange);
+      stroke-width: 3.5px;
+    }
+
     .block-label {
       font-size: clamp(8px, 2.5vw, 10px);
       font-weight: 600;
@@ -378,8 +396,13 @@
       stroke-width: 2px;
       stroke-opacity: 0.9;
       font-family: 'Libre Franklin', sans-serif;
+      transition: fill 150ms ease;
     }
     .block-label.hidden { display: none; }
+    .block-label.hovered {
+      fill: var(--orange-deep);
+      font-weight: 700;
+    }
 
     /* ---------- Control Buttons ---------- */
     .control-buttons {
@@ -863,6 +886,20 @@
       .control-button { width: 38px; height: 38px; font-size: 16px; }
       .button-label { font-size: 8px; }
     }
+
+    /* Touch devices: never leave a stale hover state after tap */
+    @media (hover: none) {
+      .block.hovered {
+        fill: var(--block-color);
+        stroke: var(--white);
+        stroke-width: 2px;
+        filter: none;
+      }
+      .block-label.hovered {
+        fill: var(--purple);
+        font-weight: 600;
+      }
+    }
   </style>
 </head>
 
@@ -918,7 +955,7 @@
         </filter>
         <filter id="hoverGlow" x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur" />
-          <feFlood flood-color="#3a1d6b" flood-opacity="0.7" result="color" />
+          <feFlood flood-color="#F89503" flood-opacity="0.65" result="color" />
           <feComposite in="color" in2="blur" operator="in" result="shadow" />
           <feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>
         </filter>
@@ -1421,21 +1458,7 @@
         .attr("d", d => { try { return path(d); } catch (e) { return null; } })
         .attr("fill", config.colors.block)
         .style("stroke-width", "2px")
-        .style("stroke", "var(--white)")
-        .on("mouseover", function(event, d) {
-          const el = d3.select(this);
-          if (el.classed("faded")) return;
-          if (!el.classed("selected")) {
-            el.raise();
-            el.attr("filter", "url(#hoverGlow)").attr("stroke-width", "3px");
-          }
-        })
-        .on("mouseout", function(event, d) {
-          const el = d3.select(this);
-          if (!el.classed("selected")) {
-            el.attr("filter", null).attr("stroke-width", "2px");
-          }
-        });
+        .style("stroke", "var(--white)");
     }
 
     function redrawAll() {
@@ -1455,12 +1478,23 @@
       setupEventListeners();
     }
 
+    /* ============================================================
+       HOVER EFFECTS
+       The invisible .block-click-target layer sits ABOVE the visible
+       .block paths and receives all pointer events. So hover is wired
+       there, and it toggles the `.hovered` class on the matching
+       visible .block (and its label). This is reliable across mouse,
+       pen, and doesn't leak a stale hover state on touch devices.
+       ============================================================ */
     function addClickLayer() {
       if (!geoData || !geoData.features) return;
       removeClickLayer();
+
       const strokeValue = getComputedStyle(document.documentElement)
         .getPropertyValue('--click-target-stroke').trim() || '20px';
+
       clickLayer = mapGroup.append("g").attr("class", "click-layer");
+
       clickLayer.selectAll("path")
         .data(geoData.features)
         .enter()
@@ -1474,9 +1508,52 @@
         .style("pointer-events", "all")
         .style("cursor", "pointer")
         .on("click", (event, d) => onBlockClick(event, d))
-        .on("touchstart", (event, d) => { event.preventDefault(); onBlockClick(event, d); });
+        .on("touchstart", (event, d) => { event.preventDefault(); onBlockClick(event, d); })
+        .on("pointerenter", (event, d) => setBlockHover(d, true))
+        .on("pointerleave", (event, d) => setBlockHover(d, false));
     }
-    function removeClickLayer() { d3.selectAll(".click-layer").remove(); clickLayer = null; }
+
+    /* Toggle hover state on the matching visible block + label.
+       Skips faded/selected blocks so selected glow always wins.
+       Raises the hovered block so its glow/stroke isn't clipped. */
+    function setBlockHover(feature, on) {
+      if (!feature || !blockSelection) return;
+      const name = featureName(feature);
+      if (!name) return;
+      const key = normName(name);
+
+      const blockEl = blockSelection.filter(dd => normName(featureName(dd)) === key);
+      if (blockEl.empty()) return;
+
+      const node = blockEl.node();
+      const isFaded    = node.classList.contains('faded');
+      const isSelected = node.classList.contains('selected');
+
+      if (on) {
+        if (isFaded || isSelected) return;    // don't override selected/faded visuals
+        blockEl.classed('hovered', true).raise();
+        if (blockLabels) {
+          blockLabels
+            .filter(d => normName(featureName(d)) === key)
+            .classed('hovered', true);
+        }
+      } else {
+        blockEl.classed('hovered', false);
+        if (blockLabels) {
+          blockLabels
+            .filter(d => normName(featureName(d)) === key)
+            .classed('hovered', false);
+        }
+        // Re-raise the selected block so it stays visually on top
+        const selectedNode = blockSelection.nodes()
+          .find(n => n.classList.contains('selected'));
+        if (selectedNode) d3.select(selectedNode).raise();
+      }
+    }
+    function removeClickLayer() {
+      d3.selectAll(".click-layer").remove();
+      clickLayer = null;
+    }
 
     function addBlockLabels() {
       if (!geoData || !geoData.features) return;
@@ -1546,9 +1623,11 @@
         blockSelection
           .classed("faded", false)
           .classed("selected", false)
+          .classed("hovered", false)
           .attr("filter", null)
           .attr("stroke-width", "2px");
       }
+      if (blockLabels) blockLabels.classed("hovered", false);
       hideAllPanels();
       header.classed("hidden", false);
       farmInfo.classed("hidden", false);
@@ -1564,6 +1643,7 @@
       blockSelection
         .classed("faded", dd => dd !== d)
         .classed("selected", dd => dd === d)
+        .classed("hovered", false)   // clear any lingering hover from mouse
         .attr("filter", null)
         .attr("stroke-width", "2px");
       const selectedEl = blockSelection.filter(dd => dd === d);

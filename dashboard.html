@@ -79,20 +79,62 @@ body {
 @media (min-width: 768px) { #loading-screen { --ls: 1.5; } }
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) { #loading-screen { --ls: 2; } }
 #loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+/* outer wrapper — owns the pulse glow, must NOT clip */
 .loading-logo {
-  width: calc(96px * var(--ls)); height: calc(96px * var(--ls));
-  background: var(--white); border-radius: calc(24px * var(--ls));
-  display: flex; align-items: center; justify-content: center;
-  padding: calc(10px * var(--ls));
+  position: relative;
+  width:  calc(96px * var(--ls));
+  height: calc(96px * var(--ls));
+  border-radius: calc(24px * var(--ls));
   animation: pulse 1.8s ease-in-out infinite;
+  /* no background, no padding, no overflow here */
 }
-.loading-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* inner tile — owns the rounded clip + white background */
+.loading-logo .logo-tile {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;          /* clips the image to the rounded square */
+  background: #fff;
+  isolation: isolate;        /* keeps the clip reliable during the pulse transform */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loading-logo .logo-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;         /* fills the tile, crops overflow, no white bands */
+  object-position: center;
+  display: block;
+}
+
 @keyframes pulse {
-  0%,100% { transform: scale(1);     box-shadow: 0 0 0 0                          rgba(248,149,3,.4); }
-  50%      { transform: scale(1.06); box-shadow: 0 0 0 calc(14px * var(--ls))     rgba(248,149,3,0);  }
+  0%,100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0                         rgba(248,149,3,.45);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 calc(14px * var(--ls))    rgba(248,149,3,0);
+  }
 }
-.loading-title { font-family:'Libre Baskerville',serif; font-size:calc(22px * var(--ls)); font-weight:700; color:var(--white); letter-spacing:.02em; }
-.loading-sub   { font-size:calc(12px * var(--ls)); color:var(--line); letter-spacing:.12em; text-transform:uppercase; }
+
+.loading-title {
+  font-family: 'Libre Baskerville', serif;
+  font-size: calc(22px * var(--ls));
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: .02em;
+}
+.loading-sub {
+  font-size: calc(12px * var(--ls));
+  color: var(--line);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
 .loading-bar-wrap { width:calc(180px * var(--ls)); height:calc(3px * var(--ls)); background:rgba(255,255,255,.1); border-radius:calc(2px * var(--ls)); overflow:hidden; }
 .loading-bar { height:100%; background:var(--orange); border-radius:calc(2px * var(--ls)); animation:loadBar 2s ease-in-out infinite; }
 @keyframes loadBar {
@@ -110,7 +152,7 @@ header {
 }
 .logo-group { display:flex; align-items:center; gap:12px; }
 .logo-mark {
-  height: 57px; width: auto; display: block; flex-shrink: 0; object-fit: contain;
+  height: 50px; width: auto; display: block; flex-shrink: 0; object-fit: contain;
 }
 .logo-text h1 {
   font-family:'Libre Baskerville',serif; font-size:clamp(14px,3vw,19px);
@@ -370,7 +412,9 @@ tr:last-child td { border-bottom:none; }
 <body>
 
 <div id="loading-screen">
-  <div class="loading-logo"><img src="browser.png" alt="TTTHEME Investiment Farm logo"></div>
+  <div class="loading-logo">
+    <div class="logo-tile"><img src="browser.png" alt="TTTHEME Investiment Farm logo"></div>
+  </div>
   <div class="loading-title">TTTHEME Investiment Farm</div>
   <div class="loading-sub">Operations Dashboard</div>
   <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
